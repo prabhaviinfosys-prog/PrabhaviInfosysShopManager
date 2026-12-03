@@ -19,13 +19,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -33,21 +30,19 @@ jobs:
 
       - name: Extract project
         run: |
+          mkdir -p app-source
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
           if [ -z "$ZIP_FILE" ]; then
             echo "ZIP file not found"
-            ls -la
             exit 1
           fi
-          echo "Found ZIP: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d app-source
           PROJECT_FILE=$(find app-source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
           if [ -z "$PROJECT_FILE" ]; then
-            echo "Gradle project not found in ZIP"
+            echo "Gradle project not found"
             exit 1
           fi
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
